@@ -17,7 +17,7 @@ A Claude Code skill for building web3 applications with [thirdweb](https://third
 
 ```bash
 # Clone to your personal Claude Code skills directory
-git clone https://github.com/YOUR_USERNAME/thirdweb-claude-skill.git ~/.claude/skills/thirdweb
+git clone https://github.com/0xSardius/thirdweb-claude-skill.git ~/.claude/skills/thirdweb
 ```
 
 ### Option 2: Clone to Project Skills (Single Project)
@@ -25,7 +25,7 @@ git clone https://github.com/YOUR_USERNAME/thirdweb-claude-skill.git ~/.claude/s
 ```bash
 # In your project root
 mkdir -p .claude/skills
-git clone https://github.com/YOUR_USERNAME/thirdweb-claude-skill.git .claude/skills/thirdweb
+git clone https://github.com/0xSardius/thirdweb-claude-skill.git .claude/skills/thirdweb
 ```
 
 ### Option 3: Copy Files Manually
