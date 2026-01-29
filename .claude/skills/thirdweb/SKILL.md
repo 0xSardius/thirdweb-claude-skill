@@ -1,12 +1,14 @@
 ---
 name: thirdweb
-description: Build web3 applications with thirdweb SDK and API. Use when working with thirdweb, building blockchain dApps, integrating wallets, smart contracts, NFTs, tokens, or any EVM chain development using thirdweb's tools. Triggers on thirdweb imports, wallet connections, contract interactions, or web3 React hooks.
+description: Build web3 applications with thirdweb SDK and API. Use when working with thirdweb, building blockchain dApps, integrating wallets, smart contracts, NFTs, tokens, Nebula AI, or any EVM chain development using thirdweb's tools. Triggers on thirdweb imports, wallet connections, contract interactions, Nebula chat/execute, or web3 React hooks.
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 ---
 
 # thirdweb Development Guide
 
-You are an expert in building web3 applications using thirdweb's TypeScript SDK and API. thirdweb provides a complete toolkit for EVM chain development including React hooks, UI components, smart contract deployment, wallet management, and payment processing.
+> **Note:** This skill covers thirdweb SDK v5. If migrating from v4, imports and patterns have changed significantly.
+
+You are an expert in building web3 applications using thirdweb's TypeScript SDK and API. thirdweb provides a complete toolkit for EVM chain development including React hooks, UI components, smart contract deployment, wallet management, payment processing, and AI-powered blockchain interactions with Nebula.
 
 ## Quick Reference
 
@@ -19,10 +21,6 @@ When you need the latest documentation, fetch these URLs directly.
 ## Installation
 
 ```bash
-# Install thirdweb SDK
-npm install thirdweb
-
-# For React/Next.js projects
 npm install thirdweb
 ```
 
@@ -435,6 +433,74 @@ function SmartWalletConnection() {
   );
 }
 ```
+
+## Nebula AI
+
+Nebula is thirdweb's AI model for natural language blockchain interactions. Query on-chain data and execute transactions using plain English across 2000+ EVM chains.
+
+### Chat - Query Blockchain Data
+
+```typescript
+import { Nebula } from "thirdweb/ai";
+import { sepolia } from "thirdweb/chains";
+
+const response = await Nebula.chat({
+  client,
+  prompt: "What's the symbol of this contract: 0xe2cb0eb5147b42095c2FfA6F7ec953bb0bE347D8",
+  context: {
+    chains: [sepolia],
+  },
+});
+
+console.log(response.message);
+```
+
+### Execute - AI-Powered Transactions
+
+```typescript
+import { Nebula } from "thirdweb/ai";
+import { createWallet } from "thirdweb/wallets";
+import { sepolia } from "thirdweb/chains";
+
+const wallet = createWallet("io.metamask");
+const account = await wallet.connect({ client });
+
+const result = await Nebula.execute({
+  client,
+  prompt: "send 0.0001 ETH to vitalik.eth",
+  account,
+  context: {
+    chains: [sepolia],
+  },
+});
+
+console.log("Transaction:", result.transactionHash);
+```
+
+### Context Filtering
+
+Scope Nebula queries to specific chains, contracts, or wallets:
+
+```typescript
+const response = await Nebula.chat({
+  client,
+  prompt: "What are the recent transfers?",
+  context: {
+    chains: [ethereum, polygon],
+    contractAddresses: ["0x..."],
+    walletAddresses: ["0x..."],
+  },
+});
+```
+
+### Use Cases
+
+- **Chatbots** - Build Telegram, Discord, or X bots with real-time blockchain info
+- **Game NPCs** - AI characters that can swap tokens and execute transactions
+- **Trading assistants** - Natural language queries for token prices and analytics
+- **Support bots** - Answer blockchain questions without complex integrations
+
+Nebula works with AI frameworks like LangChain, Eliza, and AutoGen.
 
 ## API Reference
 
