@@ -305,30 +305,105 @@ const tx = safeTransferFrom({
 
 ```tsx
 import { deployContract } from "thirdweb/deploys";
-import { deployERC20 } from "thirdweb/extensions/erc20";
-import { deployERC721 } from "thirdweb/extensions/erc721";
 
-// Deploy ERC20 token
-const erc20Address = await deployERC20({
+// Deploy with custom bytecode
+const contractAddress = await deployContract({
   client,
   chain,
   account,
-  params: {
-    name: "My Token",
-    symbol: "MTK",
-    // Optional: initial supply, decimals, etc.
-  },
+  abi: [...], // Your contract ABI
+  bytecode: "0x...", // Compiled bytecode
+  constructorParams: [param1, param2],
 });
 
-// Deploy ERC721 NFT collection
-const erc721Address = await deployERC721({
+// For prebuilt contracts, use thirdweb's deploy tools at thirdweb.com/dashboard
+// or the CLI: npx thirdweb deploy
+```
+
+## Storage / IPFS
+
+Upload files and metadata to IPFS using thirdweb's storage infrastructure.
+
+```typescript
+import { upload, download, resolveScheme } from "thirdweb/storage";
+
+// Upload files to IPFS
+const uri = await upload({
   client,
-  chain,
-  account,
-  params: {
-    name: "My NFT Collection",
-    symbol: "MNFT",
-  },
+  files: [new File(["content"], "file.txt")],
+});
+// Returns: ipfs://Qm...
+
+// Upload JSON metadata (for NFTs)
+const metadataUri = await upload({
+  client,
+  files: [{
+    name: "My NFT",
+    description: "Description",
+    image: "ipfs://Qm.../image.png",
+    attributes: [{ trait_type: "Color", value: "Blue" }],
+  }],
+});
+
+// Download IPFS content
+const data = await download({ client, uri: "ipfs://Qm..." });
+const json = await data.json();
+
+// Convert IPFS URI to gateway URL
+const url = resolveScheme({ client, uri: "ipfs://Qm..." });
+```
+
+## Marketplace Extensions
+
+thirdweb supports full marketplace functionality for NFT trading.
+
+```typescript
+import {
+  createListing,
+  buyFromListing,
+  createAuction,
+  bidInAuction,
+  makeOffer,
+  acceptOffer,
+  getAllListings,
+  getAllAuctions,
+} from "thirdweb/extensions/marketplace";
+import { NATIVE_TOKEN_ADDRESS } from "thirdweb";
+
+// Create a direct listing
+const listingTx = createListing({
+  contract: marketplaceContract,
+  assetContractAddress: nftContract,
+  tokenId: 1n,
+  quantity: 1n,
+  currencyContractAddress: NATIVE_TOKEN_ADDRESS,
+  pricePerToken: "0.1",
+  startTimestamp: new Date(),
+  endTimestamp: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+});
+
+// Buy from listing
+const buyTx = buyFromListing({
+  contract: marketplaceContract,
+  listingId: 1n,
+  quantity: 1n,
+  recipient: buyerAddress,
+});
+
+// Create an auction
+const auctionTx = createAuction({
+  contract: marketplaceContract,
+  assetContractAddress: nftContract,
+  tokenId: 1n,
+  minimumBidAmount: "0.1",
+  buyoutBidAmount: "10",
+});
+
+// Bid on auction
+const bidTx = bidInAuction({
+  contract: marketplaceContract,
+  auctionId: 1n,
+  bidAmount: "0.5",
 });
 ```
 

@@ -333,10 +333,9 @@ export function TokenBalance() {
 ```tsx
 import { useState } from "react";
 import { TransactionButton } from "thirdweb/react";
-import { getContract } from "thirdweb";
+import { getContract, toUnits } from "thirdweb";
 import { transfer } from "thirdweb/extensions/erc20";
 import { ethereum } from "thirdweb/chains";
-import { parseUnits } from "viem";
 import { client } from "./client";
 
 const contract = getContract({
@@ -367,7 +366,7 @@ export function TransferTokens() {
           transfer({
             contract,
             to: recipient,
-            amount: parseUnits(amount, 18),
+            amount: toUnits(amount, 18), // thirdweb's built-in unit conversion
           })
         }
         onTransactionConfirmed={() => {
@@ -709,5 +708,362 @@ function ChainBalance({
       <button onClick={onSwitch}>Switch to {chain.name}</button>
     </div>
   );
+}
+```
+
+## Marketplace Examples
+
+### Create NFT Listing
+
+```tsx
+import { TransactionButton, useActiveAccount } from "thirdweb/react";
+import { getContract, NATIVE_TOKEN_ADDRESS } from "thirdweb";
+import { createListing } from "thirdweb/extensions/marketplace";
+import { ethereum } from "thirdweb/chains";
+import { client } from "./client";
+
+const marketplaceContract = getContract({
+  client,
+  chain: ethereum,
+  address: "0x...", // Marketplace contract address
+});
+
+export function CreateListing({ nftContract, tokenId }: { nftContract: string; tokenId: bigint }) {
+  const account = useActiveAccount();
+
+  if (!account) return <div>Connect wallet to list</div>;
+
+  return (
+    <TransactionButton
+      transaction={() =>
+        createListing({
+          contract: marketplaceContract,
+          assetContractAddress: nftContract,
+          tokenId,
+          quantity: 1n,
+          currencyContractAddress: NATIVE_TOKEN_ADDRESS,
+          pricePerToken: "0.1",
+          startTimestamp: new Date(),
+          endTimestamp: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          isReservedListing: false,
+        })
+      }
+      onTransactionConfirmed={(receipt) => {
+        console.log("Listed!", receipt.transactionHash);
+      }}
+    >
+      List for 0.1 ETH
+    </TransactionButton>
+  );
+}
+```
+
+### Buy from Marketplace
+
+```tsx
+import { TransactionButton } from "thirdweb/react";
+import { getContract } from "thirdweb";
+import { buyFromListing } from "thirdweb/extensions/marketplace";
+import { ethereum } from "thirdweb/chains";
+import { client } from "./client";
+
+const marketplaceContract = getContract({
+  client,
+  chain: ethereum,
+  address: "0x...",
+});
+
+export function BuyListing({ listingId, buyerAddress }: { listingId: bigint; buyerAddress: string }) {
+  return (
+    <TransactionButton
+      transaction={() =>
+        buyFromListing({
+          contract: marketplaceContract,
+          listingId,
+          quantity: 1n,
+          recipient: buyerAddress,
+        })
+      }
+      onTransactionConfirmed={(receipt) => {
+        console.log("Purchased!", receipt.transactionHash);
+      }}
+    >
+      Buy Now
+    </TransactionButton>
+  );
+}
+```
+
+### Display Marketplace Listings
+
+```tsx
+import { useReadContract } from "thirdweb/react";
+import { getContract } from "thirdweb";
+import { getAllListings } from "thirdweb/extensions/marketplace";
+import { ethereum } from "thirdweb/chains";
+import { client } from "./client";
+
+const marketplaceContract = getContract({
+  client,
+  chain: ethereum,
+  address: "0x...",
+});
+
+export function MarketplaceListings() {
+  const { data: listings, isLoading } = useReadContract(getAllListings, {
+    contract: marketplaceContract,
+    start: 0,
+    count: 20,
+  });
+
+  if (isLoading) return <div>Loading listings...</div>;
+
+  return (
+    <div>
+      <h2>Marketplace</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem" }}>
+        {listings?.map((listing) => (
+          <div key={listing.id.toString()} style={{ border: "1px solid #ccc", padding: "1rem" }}>
+            <p>Token ID: {listing.tokenId.toString()}</p>
+            <p>Price: {listing.pricePerToken} {listing.currencyContractAddress}</p>
+            <p>Seller: {listing.creatorAddress.slice(0, 6)}...</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+### Bid on Auction
+
+```tsx
+import { useState } from "react";
+import { TransactionButton } from "thirdweb/react";
+import { getContract } from "thirdweb";
+import { bidInAuction, getWinningBid } from "thirdweb/extensions/marketplace";
+import { useReadContract } from "thirdweb/react";
+import { ethereum } from "thirdweb/chains";
+import { client } from "./client";
+
+const marketplaceContract = getContract({
+  client,
+  chain: ethereum,
+  address: "0x...",
+});
+
+export function AuctionBid({ auctionId }: { auctionId: bigint }) {
+  const [bidAmount, setBidAmount] = useState("");
+
+  const { data: winningBid } = useReadContract(getWinningBid, {
+    contract: marketplaceContract,
+    auctionId,
+  });
+
+  return (
+    <div>
+      {winningBid && (
+        <p>Current winning bid: {winningBid.bidAmount} by {winningBid.bidderAddress.slice(0, 6)}...</p>
+      )}
+      <input
+        type="text"
+        placeholder="Your bid amount"
+        value={bidAmount}
+        onChange={(e) => setBidAmount(e.target.value)}
+      />
+      <TransactionButton
+        transaction={() =>
+          bidInAuction({
+            contract: marketplaceContract,
+            auctionId,
+            bidAmount,
+          })
+        }
+        onTransactionConfirmed={() => {
+          alert("Bid placed!");
+          setBidAmount("");
+        }}
+      >
+        Place Bid
+      </TransactionButton>
+    </div>
+  );
+}
+```
+
+## Storage/IPFS Examples
+
+### Upload File to IPFS
+
+```tsx
+import { useState } from "react";
+import { upload } from "thirdweb/storage";
+import { client } from "./client";
+
+export function FileUploader() {
+  const [file, setFile] = useState<File | null>(null);
+  const [ipfsUri, setIpfsUri] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async () => {
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const uri = await upload({
+        client,
+        files: [file],
+      });
+      setIpfsUri(uri);
+    } catch (error) {
+      console.error("Upload failed:", error);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div>
+      <input
+        type="file"
+        onChange={(e) => setFile(e.target.files?.[0] || null)}
+      />
+      <button onClick={handleUpload} disabled={!file || uploading}>
+        {uploading ? "Uploading..." : "Upload to IPFS"}
+      </button>
+      {ipfsUri && (
+        <p>
+          Uploaded: <code>{ipfsUri}</code>
+        </p>
+      )}
+    </div>
+  );
+}
+```
+
+### Upload NFT Metadata
+
+```typescript
+import { upload } from "thirdweb/storage";
+import { client } from "./client";
+
+async function uploadNFTMetadata(
+  name: string,
+  description: string,
+  imageFile: File,
+  attributes: { trait_type: string; value: string }[]
+) {
+  // First upload the image
+  const imageUri = await upload({
+    client,
+    files: [imageFile],
+  });
+
+  // Then upload the metadata with the image URI
+  const metadataUri = await upload({
+    client,
+    files: [
+      {
+        name,
+        description,
+        image: imageUri,
+        attributes,
+      },
+    ],
+  });
+
+  return metadataUri;
+}
+
+// Usage
+const metadataUri = await uploadNFTMetadata(
+  "Cool NFT #1",
+  "An awesome NFT",
+  imageFile,
+  [
+    { trait_type: "Background", value: "Blue" },
+    { trait_type: "Rarity", value: "Legendary" },
+  ]
+);
+console.log("Metadata URI:", metadataUri);
+```
+
+### Display IPFS Content
+
+```tsx
+import { useState, useEffect } from "react";
+import { download, resolveScheme } from "thirdweb/storage";
+import { client } from "./client";
+
+export function IPFSImage({ uri }: { uri: string }) {
+  const [imageUrl, setImageUrl] = useState("");
+
+  useEffect(() => {
+    // Convert IPFS URI to gateway URL
+    const url = resolveScheme({
+      client,
+      uri,
+    });
+    setImageUrl(url);
+  }, [uri]);
+
+  return imageUrl ? <img src={imageUrl} alt="IPFS content" /> : <div>Loading...</div>;
+}
+
+export function IPFSJsonViewer({ uri }: { uri: string }) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const response = await download({
+          client,
+          uri,
+        });
+        const json = await response.json();
+        setData(json);
+      } catch (error) {
+        console.error("Failed to fetch:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [uri]);
+
+  if (loading) return <div>Loading...</div>;
+
+  return <pre>{JSON.stringify(data, null, 2)}</pre>;
+}
+```
+
+### Batch Upload Files
+
+```typescript
+import { upload } from "thirdweb/storage";
+import { client } from "./client";
+
+async function uploadMultipleFiles(files: File[]) {
+  // Upload all files in a single request
+  const uris = await upload({
+    client,
+    files,
+  });
+
+  // Returns array of IPFS URIs
+  return uris;
+}
+
+// Upload a folder structure
+async function uploadFolder(files: File[]) {
+  const uri = await upload({
+    client,
+    files,
+    // Files will be uploaded to same IPFS directory
+  });
+
+  // Access individual files: uri + "/filename.ext"
+  return uri;
 }
 ```

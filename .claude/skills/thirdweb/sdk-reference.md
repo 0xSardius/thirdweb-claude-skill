@@ -737,3 +737,202 @@ const custom = defineChain({
   ],
 });
 ```
+
+## Marketplace Extensions
+
+### Direct Listings
+
+```typescript
+import {
+  createListing,
+  buyFromListing,
+  cancelListing,
+  getAllListings,
+  getListing,
+  totalListings,
+} from "thirdweb/extensions/marketplace";
+
+// Create a direct listing
+const tx = createListing({
+  contract: marketplaceContract,
+  assetContractAddress: "0x...", // NFT contract
+  tokenId: 1n,
+  quantity: 1n,
+  currencyContractAddress: NATIVE_TOKEN_ADDRESS, // or ERC20 address
+  pricePerToken: "0.1", // in ETH or token units
+  startTimestamp: new Date(),
+  endTimestamp: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+  isReservedListing: false,
+});
+
+// Buy from listing
+const buyTx = buyFromListing({
+  contract: marketplaceContract,
+  listingId: 1n,
+  quantity: 1n,
+  recipient: buyerAddress,
+});
+
+// Get all listings
+const listings = await getAllListings({
+  contract: marketplaceContract,
+  start: 0,
+  count: 100,
+});
+
+// Get single listing
+const listing = await getListing({
+  contract: marketplaceContract,
+  listingId: 1n,
+});
+```
+
+### Auctions
+
+```typescript
+import {
+  createAuction,
+  bidInAuction,
+  cancelAuction,
+  collectAuctionPayout,
+  collectAuctionTokens,
+  getAllAuctions,
+  getAuction,
+  getWinningBid,
+} from "thirdweb/extensions/marketplace";
+
+// Create an auction
+const auctionTx = createAuction({
+  contract: marketplaceContract,
+  assetContractAddress: "0x...",
+  tokenId: 1n,
+  quantity: 1n,
+  currencyContractAddress: NATIVE_TOKEN_ADDRESS,
+  minimumBidAmount: "0.1",
+  buyoutBidAmount: "10", // optional instant buy price
+  startTimestamp: new Date(),
+  endTimestamp: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+});
+
+// Place a bid
+const bidTx = bidInAuction({
+  contract: marketplaceContract,
+  auctionId: 1n,
+  bidAmount: "0.5",
+});
+
+// Get winning bid
+const winningBid = await getWinningBid({
+  contract: marketplaceContract,
+  auctionId: 1n,
+});
+
+// Collect payout (seller) after auction ends
+const payoutTx = collectAuctionPayout({
+  contract: marketplaceContract,
+  auctionId: 1n,
+});
+
+// Collect tokens (winner) after auction ends
+const collectTx = collectAuctionTokens({
+  contract: marketplaceContract,
+  auctionId: 1n,
+});
+```
+
+### Offers
+
+```typescript
+import {
+  makeOffer,
+  acceptOffer,
+  cancelOffer,
+  getAllOffers,
+  getOffer,
+} from "thirdweb/extensions/marketplace";
+
+// Make an offer on an NFT
+const offerTx = makeOffer({
+  contract: marketplaceContract,
+  assetContractAddress: "0x...",
+  tokenId: 1n,
+  quantity: 1n,
+  currencyContractAddress: NATIVE_TOKEN_ADDRESS,
+  totalPrice: "0.5",
+  expirationTimestamp: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+});
+
+// Accept an offer (as NFT owner)
+const acceptTx = acceptOffer({
+  contract: marketplaceContract,
+  offerId: 1n,
+});
+
+// Get all offers for a token
+const offers = await getAllOffers({
+  contract: marketplaceContract,
+  start: 0,
+  count: 100,
+});
+```
+
+## Storage Extensions
+
+### IPFS Upload
+
+```typescript
+import { upload, download } from "thirdweb/storage";
+
+// Upload a single file
+const uri = await upload({
+  client,
+  files: [new File(["Hello World"], "hello.txt")],
+});
+// Returns: ipfs://Qm...
+
+// Upload multiple files
+const uris = await upload({
+  client,
+  files: [
+    new File(["file1"], "file1.txt"),
+    new File(["file2"], "file2.txt"),
+  ],
+});
+
+// Upload JSON metadata
+const metadataUri = await upload({
+  client,
+  files: [
+    {
+      name: "My NFT",
+      description: "An awesome NFT",
+      image: "ipfs://Qm.../image.png",
+      attributes: [
+        { trait_type: "Color", value: "Blue" },
+      ],
+    },
+  ],
+});
+
+// Download/resolve IPFS content
+const data = await download({
+  client,
+  uri: "ipfs://Qm...",
+});
+const text = await data.text();
+// or: const json = await data.json();
+// or: const blob = await data.blob();
+```
+
+### Resolve IPFS URLs
+
+```typescript
+import { resolveScheme } from "thirdweb/storage";
+
+// Convert IPFS URI to gateway URL
+const url = resolveScheme({
+  client,
+  uri: "ipfs://Qm.../image.png",
+});
+// Returns: https://[clientId].ipfscdn.io/ipfs/Qm.../image.png
+```

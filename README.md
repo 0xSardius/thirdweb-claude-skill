@@ -8,6 +8,9 @@ A Claude Code skill for building web3 applications with [thirdweb](https://third
 - **Smart Contracts** - Read, write, and deploy ERC20, ERC721, ERC1155 contracts
 - **Account Abstraction** - Gasless transactions with ERC-4337 smart wallets
 - **Payments** - Token swaps, purchases, and checkout flows
+- **Marketplace** - Create listings, auctions, and offers for NFT trading
+- **Storage** - Upload files and metadata to IPFS
+- **Nebula AI** - Natural language blockchain queries and transactions
 - **Multi-Chain** - Support for all EVM-compatible blockchains
 - **TypeScript** - Full type safety with React hooks and components
 

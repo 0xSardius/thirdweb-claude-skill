@@ -5,7 +5,8 @@ Complete API documentation for thirdweb's REST API.
 ## Base Configuration
 
 **Base URL:** `https://api.thirdweb.com`
-**API Version:** v1.22.7
+
+> **Note:** API versions are updated regularly. Fetch `https://api.thirdweb.com/llms.txt` for the latest endpoint specifications.
 
 ## Authentication
 
